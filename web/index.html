@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Mukesh Kanna G — Flutter Developer. Building premium Android & iOS applications with Clean Architecture and BLoC. 3 live apps on Play Store & App Store.">
+  <meta name="keywords" content="Flutter Developer, Dart, Mobile App Developer, BLoC, Clean Architecture, Android, iOS, Tectalik">
+  <meta name="author" content="Mukesh Kanna G">
+  <meta property="og:title" content="Mukesh Kanna G | Flutter Developer">
+  <meta property="og:description" content="From Concept to App Store — Delivering Premium Flutter Applications at Scale">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mukesh Kanna G | Flutter Developer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <title>Mukesh Kanna G | Flutter Developer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      background-color: #050505;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+    body { display: flex; }
+    #loading {
+      position: fixed; inset: 0;
+      background: #050505;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.6s ease;
+    }
+    .mk-logo {
+      width: 72px; height: 72px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #FFD700, #D4AF37);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 28px; font-weight: 700;
+      color: #050505;
+      margin-bottom: 24px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .mk-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px; font-weight: 700;
+      color: #FFD700; letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .mk-role {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px; font-weight: 500;
+      color: #B8B8B8; letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 48px;
+    }
+    .loading-bar {
+      width: 200px; height: 2px;
+      background: #1A1A1A; border-radius: 2px;
+      overflow: hidden;
+    }
+    .loading-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #D4AF37, #FFD700, #F5C542);
+      border-radius: 2px;
+      animation: loading 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 20px rgba(255,215,0,0.3); }
+      50% { box-shadow: 0 0 40px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.2); }
+    }
+    @keyframes loading {
+      0% { width: 0; transform: translateX(0); }
+      50% { width: 100%; }
+      100% { width: 100%; transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div class="mk-logo">MK</div>
+    <div class="mk-name">MUKESH KANNA G</div>
+    <div class="mk-role">Flutter Developer</div>
+    <div class="loading-bar"><div class="loading-fill"></div></div>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    window.addEventListener('flutter-first-frame', function() {
+      const el = document.getElementById('loading');
+      if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 600); }
+    });
+  </script>
+</body>
+</html>
