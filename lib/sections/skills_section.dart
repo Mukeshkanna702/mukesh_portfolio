@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -211,6 +212,89 @@ class _SkillsSectionState extends State<SkillsSection>
   }
 }
 
+// ── Radial arc painter ────────────────────────────────────────────────────────
+
+class _ArcPainter extends CustomPainter {
+  final double progress;   // 0.0 → 1.0 (animated value * target)
+  final double trackAlpha;
+  final bool isDark;
+
+  const _ArcPainter({
+    required this.progress,
+    required this.trackAlpha,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    const strokeW = 9.0;
+    final radius = size.shortestSide / 2 - strokeW / 2;
+    const startAngle = -math.pi / 2;          // top
+    const fullSweep = 2 * math.pi;
+
+    // Track circle
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = (isDark ? Colors.white : Colors.black)
+            .withValues(alpha: trackAlpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..strokeCap = StrokeCap.round,
+    );
+
+    if (progress <= 0) return;
+
+    // Progress arc with gradient
+    final sweepRect = Rect.fromCircle(center: center, radius: radius);
+    final progressPaint = Paint()
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 3 * math.pi / 2,
+        colors: [
+          AppColors.primaryBlue,
+          AppColors.accentCyan,
+          AppColors.primaryBlue,
+        ],
+        stops: [0.0, 0.6, 1.0],
+      ).createShader(sweepRect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeW
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      sweepRect,
+      startAngle,
+      fullSweep * progress,
+      false,
+      progressPaint,
+    );
+
+    // Glow dot at tip
+    final tipAngle = startAngle + fullSweep * progress;
+    final tipX = center.dx + radius * math.cos(tipAngle);
+    final tipY = center.dy + radius * math.sin(tipAngle);
+    canvas.drawCircle(
+      Offset(tipX, tipY),
+      strokeW / 2 + 2,
+      Paint()
+        ..color = AppColors.accentCyan.withValues(alpha: 0.6)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawCircle(
+      Offset(tipX, tipY),
+      strokeW / 2 - 1,
+      Paint()..color = AppColors.accentCyan,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.progress != progress || old.isDark != isDark;
+}
+
 // ── Featured skills row widget ────────────────────────────────────────────────
 class _FeaturedSkillsRow extends StatelessWidget {
   final List<_FeaturedSkill> skills;
@@ -228,19 +312,34 @@ class _FeaturedSkillsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cards = List.generate(skills.length, (i) {
-      return _FeaturedSkillCard(
+      return _RadialSkillCard(
         skill: skills[i],
-        barAnim: barAnimations[i],
-        delay: Duration(milliseconds: 100 + i * 120),
+        arcAnim: barAnimations[i],
+        delay: Duration(milliseconds: 80 + i * 130),
         isVisible: isVisible,
       );
     });
 
     if (isMobile) {
+      // 2×2 grid on mobile
       return Column(
-        children: cards
-            .map((c) => Padding(padding: const EdgeInsets.only(bottom: 16), child: c))
-            .toList(),
+        children: [
+          Row(
+            children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 16),
+              Expanded(child: cards[1]),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: cards[2]),
+              const SizedBox(width: 16),
+              Expanded(child: cards[3]),
+            ],
+          ),
+        ],
       );
     }
 
@@ -261,15 +360,17 @@ class _FeaturedSkillsRow extends StatelessWidget {
   }
 }
 
-class _FeaturedSkillCard extends StatelessWidget {
+// ── Radial skill card — the Awwwards-level replacement for progress bars ───────
+
+class _RadialSkillCard extends StatelessWidget {
   final _FeaturedSkill skill;
-  final Animation<double> barAnim;
+  final Animation<double> arcAnim;
   final Duration delay;
   final bool isVisible;
 
-  const _FeaturedSkillCard({
+  const _RadialSkillCard({
     required this.skill,
-    required this.barAnim,
+    required this.arcAnim,
     required this.delay,
     required this.isVisible,
   });
@@ -284,64 +385,125 @@ class _FeaturedSkillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
     Widget card = GlassCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+      glowColor: AppColors.primaryBlue,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryGold, AppColors.luxuryGold],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryGold.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-                child: Icon(skill.icon, color: AppColors.richBlack, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(skill.label, style: AppTypography.headlineS().copyWith(
-                      color: isDark ? AppColors.textPrimary : AppColors.lightTextPrimary,
-                    )),
-                    const SizedBox(height: 2),
-                    Text(
-                      _levelLabel,
-                      style: AppTypography.goldLabel().copyWith(
-                        color: isDark ? AppColors.neonBlue : AppColors.electricBlue,
+          // ── Radial arc ring with icon in center ─────────────────────────
+          SizedBox(
+            width: 110,
+            height: 110,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Background glow
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryBlue.withValues(alpha: 0.12),
+                        blurRadius: 32,
+                        spreadRadius: 8,
                       ),
+                    ],
+                  ),
+                ),
+                // Animated arc
+                AnimatedBuilder(
+                  animation: arcAnim,
+                  builder: (_, __) => CustomPaint(
+                    size: const Size(110, 110),
+                    painter: _ArcPainter(
+                      progress: arcAnim.value * skill.level,
+                      trackAlpha: isDark ? 0.08 : 0.12,
+                      isDark: isDark,
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              Text(
-                '${(skill.level * 100).round()}%',
-                style: AppTypography.labelL().copyWith(
-                  color: AppColors.primaryBlue,
-                  fontSize: 16,
+                // Icon in center
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.primaryBlue, AppColors.electricBlue],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryBlue.withValues(alpha: 0.35),
+                        blurRadius: 16,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: Icon(skill.icon, color: Colors.white, size: 24),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          _AnimatedProgressBar(
-            animation: barAnim,
-            targetValue: skill.level,
+
+          // ── Percentage ──────────────────────────────────────────────────
+          AnimatedBuilder(
+            animation: arcAnim,
+            builder: (_, __) => ShaderMask(
+              shaderCallback: (bounds) =>
+                  const LinearGradient(
+                    colors: [AppColors.neonBlue, AppColors.accentCyan],
+                  ).createShader(bounds),
+              blendMode: BlendMode.srcIn,
+              child: Text(
+                '${(arcAnim.value * skill.level * 100).round()}%',
+                style: AppTypography.metricValue().copyWith(
+                  fontSize: 30,
+                  color: Colors.white,
+                  letterSpacing: -1,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // ── Skill name ──────────────────────────────────────────────────
+          Text(
+            skill.label,
+            style: AppTypography.headlineS().copyWith(
+              fontSize: 15,
+              color: isDark
+                  ? AppColors.textPrimary
+                  : AppColors.lightTextPrimary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+
+          // ── Level badge ─────────────────────────────────────────────────
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(50),
+              color: AppColors.primaryBlue.withValues(alpha: 0.12),
+              border: Border.all(
+                color: AppColors.primaryBlue.withValues(alpha: 0.3),
+                width: 1,
+              ),
+            ),
+            child: Text(
+              _levelLabel,
+              style: AppTypography.monoLabel().copyWith(
+                color: AppColors.neonBlue,
+                fontSize: 10,
+              ),
+            ),
           ),
         ],
       ),
@@ -350,8 +512,13 @@ class _FeaturedSkillCard extends StatelessWidget {
     if (!isVisible) return card;
     return card
         .animate(delay: delay)
-        .fadeIn(duration: 600.ms, curve: Curves.easeOut)
-        .slideY(begin: 0.2, end: 0, duration: 600.ms, curve: Curves.easeOut);
+        .fadeIn(duration: 700.ms, curve: Curves.easeOut)
+        .scale(
+          begin: const Offset(0.88, 0.88),
+          end: const Offset(1, 1),
+          duration: 700.ms,
+          curve: Curves.easeOutBack,
+        );
   }
 }
 
@@ -577,7 +744,7 @@ class _SkillCategoryCard extends StatelessWidget {
             height: 1,
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primaryGold, Colors.transparent],
+                colors: [AppColors.primaryBlue, Colors.transparent],
               ),
             ),
           ),

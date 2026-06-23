@@ -190,15 +190,35 @@ class _AnimatedProjectCard extends StatelessWidget {
 
     if (!visible) return Opacity(opacity: 0, child: card);
 
+    // Cinematic 3D perspective entrance — card tilts forward then flattens
     return card
         .animate()
-        .fadeIn(delay: delay, duration: 600.ms, curve: Curves.easeOut)
+        .fadeIn(delay: delay, duration: 700.ms, curve: Curves.easeOut)
         .slideY(
-          begin: 0.18,
+          begin: 0.14,
           end: 0,
           delay: delay,
-          duration: 600.ms,
-          curve: Curves.easeOut,
+          duration: 750.ms,
+          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+        )
+        .scale(
+          begin: const Offset(0.94, 0.94),
+          end: const Offset(1.0, 1.0),
+          delay: delay,
+          duration: 700.ms,
+          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+        )
+        .custom(
+          delay: delay,
+          duration: 900.ms,
+          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+          builder: (ctx, value, child) => Transform(
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, 0.0008)
+              ..rotateX(0.12 * (1.0 - value)),
+            alignment: Alignment.bottomCenter,
+            child: child,
+          ),
         );
   }
 }
@@ -283,6 +303,7 @@ class _ProjectCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       borderRadius: 20,
       glowColor: accent,
+      enableTilt: isDesktop,
       child: isDesktop
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,

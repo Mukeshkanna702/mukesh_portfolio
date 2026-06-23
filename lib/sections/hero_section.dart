@@ -9,16 +9,25 @@ import '../core/theme/app_typography.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/app_assets.dart';
 import '../widgets/common/gold_button.dart';
-import '../widgets/effects/aurora_background.dart';
+import '../core/background/background_config.dart';
+import '../widgets/background/premium_background.dart';
 import '../widgets/effects/particle_field.dart';
 import '../widgets/effects/phone_mockup.dart';
+import '../widgets/effects/floating_geometry.dart';
+import '../widgets/effects/scroll_parallax.dart';
 import '../responsive/device_type.dart';
 
 class HeroSection extends StatefulWidget {
   final VoidCallback? onViewWork;
   final VoidCallback? onGetInTouch;
+  final ScrollController? scrollController;
 
-  const HeroSection({super.key, this.onViewWork, this.onGetInTouch});
+  const HeroSection({
+    super.key,
+    this.onViewWork,
+    this.onGetInTouch,
+    this.scrollController,
+  });
 
   @override
   State<HeroSection> createState() => _HeroSectionState();
@@ -94,12 +103,19 @@ class _HeroSectionState extends State<HeroSection>
     return SizedBox(
       height: size.height,
       width: size.width,
-      child: AuroraBackground(
+      child: PremiumBackground(
+        config: BackgroundConfig.hero,
         child: MouseRegion(
           onHover: isDesktop ? _onMouseMove : null,
           child: Stack(
             children: [
               const Positioned.fill(child: ParticleField()),
+              // 3D wireframe geometry — behind spotlight
+              if (isDesktop)
+                Positioned.fill(
+                  child: FloatingGeometry(mouseOffset: _mouse),
+                ),
+              if (isDesktop) _buildCursorSpotlight(size),
               _buildContent(context, isDesktop, isDark),
               _buildScrollIndicator(isDark),
               if (isDesktop) _buildStatusBadge(),
@@ -111,6 +127,29 @@ class _HeroSectionState extends State<HeroSection>
   }
 
   Widget _buildContent(BuildContext context, bool isDesktop, bool isDark) {
+    final sc = widget.scrollController;
+    Widget textCol = _textContent(context, isDesktop, isDark);
+    Widget showcase = _rightShowcase(isDark);
+
+    // Scroll parallax: text rises slightly, showcase sinks slightly
+    if (sc != null && isDesktop) {
+      textCol = ScrollParallax(
+        scrollController: sc,
+        factor: -0.12, // text moves up slightly as user scrolls
+        child: ScrollFadeOut(
+          scrollController: sc,
+          fadeStartPx: 60,
+          fadeEndPx: 380,
+          child: textCol,
+        ),
+      );
+      showcase = ScrollParallax(
+        scrollController: sc,
+        factor: 0.08, // showcase sinks slightly
+        child: showcase,
+      );
+    }
+
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -121,9 +160,9 @@ class _HeroSectionState extends State<HeroSection>
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(flex: 5, child: _textContent(context, isDesktop, isDark)),
+                  Expanded(flex: 5, child: textCol),
                   const SizedBox(width: 32),
-                  Expanded(flex: 5, child: _rightShowcase(isDark)),
+                  Expanded(flex: 5, child: showcase),
                 ],
               )
             : SingleChildScrollView(
@@ -201,33 +240,48 @@ class _HeroSectionState extends State<HeroSection>
     );
   }
 
-  // ── SINGLE-LINE NAME — never wraps ────────────────────────────────────────
+  // ── CINEMATIC NAME — wipe reveal left-to-right ───────────────────────────
   Widget _singleLineName(BuildContext context, bool isDesktop) {
     return LayoutBuilder(
-      builder: (_, constraints) => FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: isDesktop ? Alignment.centerLeft : Alignment.center,
-        child: ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [Color(0xFF93C5FD), Color(0xFF3B82F6), Color(0xFF38BDF8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(Rect.fromLTWH(0, 0, 700, 100)),
-          blendMode: BlendMode.srcIn,
-          child: Text(
-            'Mukesh Kanna G',
-            maxLines: 1,
-            softWrap: false,
-            style: GoogleFonts.playfairDisplay(
-              fontSize: isDesktop ? 86 : 62,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: -2.0,
-              height: 1.0,
+      builder: (_, constraints) {
+        final nameWidget = FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: isDesktop ? Alignment.centerLeft : Alignment.center,
+          child: ShaderMask(
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [Color(0xFFE8B4FF), Color(0xFF3D156B), Color(0xFFDF3562)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, 700, 100)),
+            blendMode: BlendMode.srcIn,
+            child: Text(
+              'Mukesh Kanna G',
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.playfairDisplay(
+                fontSize: isDesktop ? 86 : 62,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: -2.0,
+                height: 1.0,
+              ),
             ),
           ),
-        ),
-      ),
+        );
+
+        // Cinematic clip-wipe reveal: text slides up FROM bottom of clip zone
+        return ClipRect(
+          child: nameWidget
+              .animate(delay: 380.ms)
+              .slideY(
+                begin: 0.65,
+                end: 0,
+                duration: 980.ms,
+                curve: const Cubic(0.16, 1.0, 0.3, 1.0),
+              )
+              .fadeIn(duration: 600.ms, curve: Curves.easeOut),
+        );
+      },
     );
   }
 
@@ -331,15 +385,15 @@ class _HeroSectionState extends State<HeroSection>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: const Color(0x1A22D3EE),
-        border: Border.all(color: const Color(0x4D22D3EE)),
+        color: const Color(0x1AFEB97E),
+        border: Border.all(color: const Color(0x4DFEB97E)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 6, height: 6,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF22D3EE)),
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFEB97E)),
           )
               .animate(onPlay: (c) => c.repeat(reverse: true))
               .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.2, 1.2), duration: 1200.ms),
@@ -361,7 +415,7 @@ class _HeroSectionState extends State<HeroSection>
   Widget _rightShowcase(bool isDark) {
     return Center(
       child: Transform.translate(
-        offset: Offset(-_mouse.dx * 18, -_mouse.dy * 14),
+        offset: Offset(-_mouse.dx * 26, -_mouse.dy * 20),
         child: Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.none,
@@ -416,7 +470,7 @@ class _HeroSectionState extends State<HeroSection>
               left: -20,
               top: 50,
               child: Transform.translate(
-                offset: Offset(_mouse.dx * 12, _mouse.dy * 10),
+                offset: Offset(_mouse.dx * 18, _mouse.dy * 14),
                 child: _metricBadge('3+', 'Apps\nShipped', AppColors.primaryBlue),
               ),
             ),
@@ -424,7 +478,7 @@ class _HeroSectionState extends State<HeroSection>
               right: -10,
               top: 160,
               child: Transform.translate(
-                offset: Offset(-_mouse.dx * 15, _mouse.dy * 12),
+                offset: Offset(-_mouse.dx * 22, _mouse.dy * 16),
                 child: _metricBadge('18+', 'Releases', AppColors.accentCyan),
               ),
             ),
@@ -432,7 +486,7 @@ class _HeroSectionState extends State<HeroSection>
               left: 0,
               bottom: 70,
               child: Transform.translate(
-                offset: Offset(_mouse.dx * 10, -_mouse.dy * 8),
+                offset: Offset(_mouse.dx * 14, -_mouse.dy * 12),
                 child: _metricBadge('2+', 'Years', AppColors.indigoAccent),
               ),
             ),
@@ -442,7 +496,7 @@ class _HeroSectionState extends State<HeroSection>
               bottom: 20,
               right: 0,
               child: Transform.translate(
-                offset: Offset(-_mouse.dx * 8, _mouse.dy * 6),
+                offset: Offset(-_mouse.dx * 12, _mouse.dy * 9),
                 child: _storeBadge(),
               ),
             ),
@@ -457,7 +511,7 @@ class _HeroSectionState extends State<HeroSection>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: const Color(0xE60F172A),
+        color: const Color(0xE6160A2E),
         border: Border.all(color: color.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(color: color.withValues(alpha: 0.12), blurRadius: 18),
@@ -490,7 +544,7 @@ class _HeroSectionState extends State<HeroSection>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: const Color(0xCC0F172A),
+        color: const Color(0xCC160A2E),
         border: Border.all(color: AppColors.blueBorder),
       ),
       child: Column(
@@ -524,6 +578,25 @@ class _HeroSectionState extends State<HeroSection>
         .animate()
         .fadeIn(duration: 600.ms, delay: 1200.ms)
         .slideX(begin: 0.2, end: 0);
+  }
+
+  // ── Cursor spotlight — soft radial blue glow follows mouse ─────────────────
+  Widget _buildCursorSpotlight(Size size) {
+    final cx = (_mouse.dx + 0.5) * size.width;
+    final cy = (_mouse.dy + 0.5) * size.height;
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _glowCtrl,
+          builder: (_, __) => CustomPaint(
+            painter: _SpotlightPainter(
+              center: Offset(cx, cy),
+              pulse: _glowCtrl.value,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildScrollIndicator(bool isDark) {
@@ -564,7 +637,7 @@ class _HeroSectionState extends State<HeroSection>
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          color: const Color(0xE60F172A),
+          color: const Color(0xE6160A2E),
           border: Border.all(color: AppColors.blueBorder),
         ),
         child: Row(
@@ -635,4 +708,43 @@ class _SocialBtnState extends State<_SocialBtn> {
       ),
     );
   }
+}
+
+// ── Cursor spotlight painter ──────────────────────────────────────────────────
+
+class _SpotlightPainter extends CustomPainter {
+  final Offset center;
+  final double pulse; // 0..1 from _glowCtrl
+
+  const _SpotlightPainter({required this.center, required this.pulse});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = 320.0 + 60.0 * pulse;
+
+    final gradient = RadialGradient(
+      colors: [
+        const Color(0x1A3D156B), // purple 10%
+        const Color(0x0D3D156B), // purple 5%
+        const Color(0x063D156B), // purple 2.4%
+        Colors.transparent,
+      ],
+      stops: const [0.0, 0.35, 0.65, 1.0],
+    );
+
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()..shader = gradient.createShader(rect);
+
+    canvas.drawCircle(center, radius, paint);
+
+    // Subtle bright core
+    final corePaint = Paint()
+      ..color = Color.fromRGBO(61, 21, 107, 0.04 + 0.03 * pulse)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 40);
+    canvas.drawCircle(center, 80, corePaint);
+  }
+
+  @override
+  bool shouldRepaint(_SpotlightPainter old) =>
+      old.center != center || old.pulse != pulse;
 }

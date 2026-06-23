@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:responsive_framework/responsive_framework.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 
 class MukeshPortfolioApp extends StatelessWidget {
   const MukeshPortfolioApp({super.key});
@@ -29,7 +29,7 @@ class MukeshPortfolioApp extends StatelessWidget {
               const Breakpoint(start: 1921, end: double.infinity, name: '8K'),
             ],
           ),
-          home: const HomeScreen(),
+          home: const SplashScreen(),
         );
       },
     );

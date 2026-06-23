@@ -44,12 +44,12 @@ class _PremiumChipState extends State<PremiumChip> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(50),
             color: highlighted
-                ? const Color(0x1A3B82F6)
+                ? const Color(0x1A3D156B)
                 : (isDark ? AppColors.darkGlass : const Color(0xFFF1F5F9)),
             border: Border.all(
               color: highlighted
                   ? AppColors.neonBlue
-                  : (isDark ? AppColors.darkGlassBorder : const Color(0x332563EB)),
+                  : (isDark ? AppColors.darkGlassBorder : const Color(0x333D156B)),
               width: 1,
             ),
             boxShadow: highlighted

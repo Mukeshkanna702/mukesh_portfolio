@@ -102,7 +102,7 @@ class _PhoneShowcaseState extends State<PhoneShowcase>
                   spreadRadius: 12,
                 ),
                 BoxShadow(
-                  color: const Color(0xFF22D3EE).withValues(alpha: 0.08),
+                  color: const Color(0xFFFEB97E).withValues(alpha: 0.08),
                   blurRadius: 100,
                   spreadRadius: 20,
                 ),
@@ -326,7 +326,7 @@ class PhoneMockup extends PhoneShowcase {
     super.key,
     String appName = '',
     String initials = '',
-    Color accentColor = const Color(0xFF3B82F6),
+    Color accentColor = const Color(0xFF3D156B),
     double width = 200,
   }) : super(
           screenshots: const [],

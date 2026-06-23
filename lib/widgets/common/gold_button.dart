@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -34,6 +35,7 @@ class _GoldButtonState extends State<GoldButton>
     with SingleTickerProviderStateMixin {
   bool _hovered = false;
   bool _pressed = false;
+  Offset _magnetOffset = Offset.zero;
   late AnimationController _shimmerCtrl;
   late Animation<double> _shimmer;
 
@@ -60,7 +62,24 @@ class _GoldButtonState extends State<GoldButton>
     _shimmerCtrl.forward(from: 0);
   }
 
-  void _onExit(_) => setState(() => _hovered = false);
+  void _onExit(_) => setState(() {
+    _hovered = false;
+    _magnetOffset = Offset.zero;
+  });
+
+  void _onHoverMove(PointerHoverEvent event) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final local = box.globalToLocal(event.position);
+    final center = Offset(box.size.width / 2, box.size.height / 2);
+    final delta = local - center;
+    setState(() {
+      _magnetOffset = Offset(
+        (delta.dx * 0.18).clamp(-8.0, 8.0),
+        (delta.dy * 0.18).clamp(-8.0, 8.0),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +89,7 @@ class _GoldButtonState extends State<GoldButton>
           : SystemMouseCursors.forbidden,
       onEnter: _onEnter,
       onExit: _onExit,
+      onHover: _onHoverMove,
       child: GestureDetector(
         onTapDown: (_) => setState(() => _pressed = true),
         onTapUp: (_) {
@@ -77,7 +97,9 @@ class _GoldButtonState extends State<GoldButton>
           widget.onPressed?.call();
         },
         onTapCancel: () => setState(() => _pressed = false),
-        child: AnimatedScale(
+        child: Transform.translate(
+          offset: _magnetOffset,
+          child: AnimatedScale(
           scale: _pressed ? 0.96 : (_hovered ? 1.02 : 1.0),
           duration: const Duration(milliseconds: 120),
           child: AnimatedContainer(
@@ -129,6 +151,7 @@ class _GoldButtonState extends State<GoldButton>
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -169,7 +192,7 @@ class _GoldButtonState extends State<GoldButton>
         return BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           color: _hovered
-              ? const Color(0x143B82F6)
+              ? const Color(0x143D156B)
               : Colors.transparent,
           border: Border.all(
             color: _hovered ? AppColors.neonBlue : AppColors.blueBorder,
@@ -187,7 +210,7 @@ class _GoldButtonState extends State<GoldButton>
       case GoldButtonVariant.ghost:
         return BoxDecoration(
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          color: _hovered ? const Color(0x143B82F6) : Colors.transparent,
+          color: _hovered ? const Color(0x143D156B) : Colors.transparent,
         );
     }
   }

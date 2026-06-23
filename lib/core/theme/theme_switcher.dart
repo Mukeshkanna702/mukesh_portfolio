@@ -25,8 +25,8 @@ class ThemeSwitcher extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
                   color: isDark
-                      ? const Color(0x333B82F6)
-                      : const Color(0x332563EB),
+                      ? const Color(0x333D156B)
+                      : const Color(0x333D156B),
                   border: Border.all(
                     color: isDark ? AppColors.blueBorder : AppColors.lightBlueBorder,
                     width: 1,

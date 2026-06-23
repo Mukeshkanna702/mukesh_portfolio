@@ -7,7 +7,8 @@ import '../core/theme/app_typography.dart';
 import '../widgets/common/glass_card.dart';
 import '../widgets/common/gold_button.dart';
 import '../widgets/common/section_title.dart';
-import '../widgets/effects/aurora_background.dart';
+import '../core/background/background_config.dart';
+import '../widgets/background/premium_background.dart';
 import '../responsive/responsive_builder.dart';
 import '../core/constants/app_constants.dart';
 import '../responsive/device_type.dart';
@@ -46,7 +47,8 @@ class _ContactSectionState extends State<ContactSection> {
     return VisibilityDetector(
       key: const Key('contact-section'),
       onVisibilityChanged: _onVisibilityChanged,
-      child: AuroraBackground(
+      child: PremiumBackground(
+        config: BackgroundConfig.section,
         child: SectionWrapper(
           child: ResponsiveBuilder(
             builder: (context, deviceType, size) {

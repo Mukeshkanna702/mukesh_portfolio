@@ -39,8 +39,8 @@ class AppTheme {
         trackColor: WidgetStateProperty.all(AppColors.darkGlass),
         radius: const Radius.circular(4),
       ),
-      splashColor: const Color(0x1A3B82F6),
-      highlightColor: const Color(0x0D3B82F6),
+      splashColor: const Color(0x1A3D156B),
+      highlightColor: const Color(0x0D3D156B),
     );
   }
 
@@ -73,8 +73,8 @@ class AppTheme {
         trackColor: WidgetStateProperty.all(AppColors.lightBlueTint),
         radius: const Radius.circular(4),
       ),
-      splashColor: const Color(0x1A2563EB),
-      highlightColor: const Color(0x0D2563EB),
+      splashColor: const Color(0x1A3D156B),
+      highlightColor: const Color(0x0D3D156B),
     );
   }
 }

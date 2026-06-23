@@ -30,6 +30,17 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
   int _active = 0;
   bool _menuOpen = false;
 
+  // Per-item GlobalKeys for the sliding indicator
+  final List<GlobalKey> _itemKeys = List.generate(5, (_) => GlobalKey());
+
+  // Indicator geometry (updated post-layout)
+  double _indicatorLeft = 0;
+  double _indicatorWidth = 60;
+  bool _indicatorReady = false;
+
+  // Hover index
+  int _hovered = -1;
+
   final List<String> _labels = [
     'About', 'Skills', 'Experience', 'Projects', 'Contact',
   ];
@@ -38,6 +49,8 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
   void initState() {
     super.initState();
     widget.scrollController.addListener(_onScroll);
+    // Measure positions after first layout
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureIndicator());
   }
 
   @override
@@ -48,14 +61,40 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
 
   void _onScroll() {
     final offset = widget.scrollController.offset;
+    final newActive = offset < 400  ? 0
+        : offset < 900  ? 1
+        : offset < 1600 ? 2
+        : offset < 2400 ? 3
+        : offset < 3200 ? 4
+        : 5;
+    if (newActive != _active || (_scrolled != (offset > 20))) {
+      setState(() {
+        _scrolled = offset > 20;
+        _active = newActive;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureIndicator());
+    }
+  }
+
+  void _measureIndicator() {
+    if (!mounted) return;
+    final activeIdx = _active - 1;
+    if (activeIdx < 0 || activeIdx >= _itemKeys.length) {
+      if (mounted) setState(() => _indicatorReady = false);
+      return;
+    }
+    final ctx = _itemKeys[activeIdx].currentContext;
+    if (ctx == null) return;
+    final navBox = context.findRenderObject() as RenderBox?;
+    if (navBox == null) return;
+    final itemBox = ctx.findRenderObject() as RenderBox?;
+    if (itemBox == null) return;
+
+    final itemPos = itemBox.localToGlobal(Offset.zero, ancestor: navBox);
     setState(() {
-      _scrolled = offset > 20;
-      if (offset < 400) _active = 0;
-      else if (offset < 900) _active = 1;
-      else if (offset < 1600) _active = 2;
-      else if (offset < 2400) _active = 3;
-      else if (offset < 3200) _active = 4;
-      else _active = 5;
+      _indicatorLeft = itemPos.dx;
+      _indicatorWidth = itemBox.size.width;
+      _indicatorReady = true;
     });
   }
 
@@ -102,9 +141,7 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
                 horizontal: isMobile ? 20 : 48,
                 vertical: 14,
               ),
-              child: isMobile
-                  ? _mobileBar(context)
-                  : _desktopBar(context),
+              child: isMobile ? _mobileBar(context) : _desktopBar(context),
             ),
           ),
         ),
@@ -116,15 +153,49 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
   }
 
   Widget _desktopBar(BuildContext context) {
-    return Row(
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        _logo(),
-        const Spacer(),
-        ...List.generate(_labels.length, (i) => _navItem(i)),
-        const SizedBox(width: 20),
-        const ThemeSwitcher(),
-        const SizedBox(width: 16),
-        _ctaButton(),
+        Row(
+          children: [
+            _logo(),
+            const Spacer(),
+            // Nav items row — measure positions for the indicator
+            ...List.generate(_labels.length, (i) => _navItem(i)),
+            const SizedBox(width: 20),
+            const ThemeSwitcher(),
+            const SizedBox(width: 16),
+            _ctaButton(),
+          ],
+        ),
+
+        // Sliding active indicator pill
+        if (_indicatorReady && _active > 0 && _active <= _labels.length)
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 280),
+            curve: const Cubic(0.34, 1.56, 0.64, 1.0),
+            left: _indicatorLeft,
+            bottom: -2,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 280),
+              curve: const Cubic(0.34, 1.56, 0.64, 1.0),
+              width: _indicatorWidth,
+              height: 2,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                gradient: const LinearGradient(
+                  colors: [AppColors.primaryBlue, AppColors.accentCyan],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryBlue.withValues(alpha: 0.6),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -148,7 +219,7 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
                   border: Border.all(color: AppColors.blueBorder),
                   borderRadius: BorderRadius.circular(8),
                   color: _menuOpen
-                      ? const Color(0x143B82F6)
+                      ? const Color(0x143D156B)
                       : Colors.transparent,
                 ),
                 child: Icon(
@@ -165,7 +236,7 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xF00F172A),
+              color: const Color(0xF0160A2E),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.darkGlassBorder),
             ),
@@ -275,34 +346,38 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
   }
 
   Widget _navItem(int index) {
-    final isActive = _active == index + 1;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: () => _scrollTo(index),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: isActive ? AppColors.blueTintGlass : Colors.transparent,
-              border: isActive
-                  ? Border.all(color: AppColors.blueBorder)
-                  : null,
+    final isActive  = _active == index + 1;
+    final isHovered = _hovered == index;
+    final highlight = isActive || isHovered;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = index),
+      onExit:  (_) => setState(() => _hovered = -1),
+      child: GestureDetector(
+        key: _itemKeys[index],
+        onTap: () => _scrollTo(index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            color: highlight
+                ? AppColors.blueTintGlass
+                : Colors.transparent,
+          ),
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 220),
+            style: AppTypography.navItem().copyWith(
+              color: highlight
+                  ? AppColors.neonBlue
+                  : (widget.isDark
+                      ? AppColors.textSecondary
+                      : AppColors.lightTextSecondary),
+              fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
             ),
-            child: Text(
-              _labels[index],
-              style: AppTypography.navItem().copyWith(
-                color: isActive
-                    ? AppColors.neonBlue
-                    : (widget.isDark
-                        ? AppColors.textSecondary
-                        : AppColors.lightTextSecondary),
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
+            child: Text(_labels[index]),
           ),
         ),
       ),
@@ -310,26 +385,64 @@ class _PremiumNavbarState extends State<PremiumNavbar> {
   }
 
   Widget _ctaButton() {
+    return _HoverCtaButton(onTap: () => _scrollTo(4));
+  }
+}
+
+// ── CTA button with hover micro-animation ─────────────────────────────────────
+
+class _HoverCtaButton extends StatefulWidget {
+  final VoidCallback onTap;
+  const _HoverCtaButton({required this.onTap});
+
+  @override
+  State<_HoverCtaButton> createState() => _HoverCtaButtonState();
+}
+
+class _HoverCtaButtonState extends State<_HoverCtaButton> {
+  bool _hov = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hov = true),
+      onExit:  (_) => setState(() { _hov = false; _pressed = false; }),
       child: GestureDetector(
-        onTap: () => _scrollTo(4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          decoration: BoxDecoration(
-            gradient: AppColors.blueGradient,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryBlue.withValues(alpha: 0.35),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Text(
-            'Hire Me',
-            style: AppTypography.buttonL().copyWith(color: Colors.white),
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) {
+          setState(() => _pressed = false);
+          widget.onTap();
+        },
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : (_hov ? 1.03 : 1.0),
+          duration: const Duration(milliseconds: 150),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: _hov
+                  ? const LinearGradient(
+                      colors: [AppColors.neonBlue, AppColors.primaryBlue])
+                  : AppColors.blueGradient,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryBlue.withValues(
+                    alpha: _hov ? 0.55 : 0.35,
+                  ),
+                  blurRadius: _hov ? 24 : 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Text(
+              'Hire Me',
+              style: AppTypography.buttonL().copyWith(color: Colors.white),
+            ),
           ),
         ),
       ),

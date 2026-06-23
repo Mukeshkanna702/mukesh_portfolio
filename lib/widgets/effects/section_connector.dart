@@ -59,7 +59,7 @@ class SectionConnector extends StatefulWidget {
   const SectionConnector({
     super.key,
     this.height = 120,
-    this.color = const Color(0xFF3B82F6),
+    this.color = const Color(0xFF3D156B),
   });
 
   @override

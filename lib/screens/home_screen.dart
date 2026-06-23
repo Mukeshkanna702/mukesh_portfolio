@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import '../widgets/navigation/premium_navbar.dart';
+import '../widgets/common/design_style_switcher.dart';
+import '../widgets/effects/cursor_follower.dart';
+import '../widgets/effects/toast_system.dart';
 import '../sections/hero_section.dart';
 import '../sections/about_section.dart';
 import '../sections/skills_section.dart';
 import '../sections/experience_section.dart';
 import '../sections/projects_section.dart';
 import '../sections/achievements_section.dart';
+import '../sections/testimonials_section.dart';
 import '../sections/contact_section.dart';
+import '../sections/footer_section.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/theme_controller.dart';
 
@@ -93,9 +98,13 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Initialize toast system so any section can call ToastManager.show()
+    ToastManager.init(context);
+
     return Scaffold(
       backgroundColor: _isDark ? AppColors.darkBg : AppColors.lightBg,
-      body: Stack(
+      body: CursorFollower(
+        child: Stack(
         children: [
           // ── Scrollable content ───────────────────────────────────────────────
           ScrollConfiguration(
@@ -109,13 +118,27 @@ class _HomeScreenState extends State<HomeScreen>
                   HeroSection(
                     onViewWork: () => _scrollToSection(_aboutKey),
                     onGetInTouch: () => _scrollToSection(_contactKey),
+                    scrollController: _scrollController,
                   ),
                   AboutSection(key: _aboutKey),
                   SkillsSection(key: _skillsKey),
                   ExperienceSection(key: _experienceKey),
                   ProjectsSection(key: _projectsKey),
                   const AchievementsSection(),
+                  const TestimonialsSection(),
                   ContactSection(key: _contactKey),
+                  FooterSection(
+                    navLabels: const [
+                      'About', 'Skills', 'Experience', 'Projects', 'Contact',
+                    ],
+                    navCallbacks: [
+                      () => _scrollToSection(_aboutKey),
+                      () => _scrollToSection(_skillsKey),
+                      () => _scrollToSection(_experienceKey),
+                      () => _scrollToSection(_projectsKey),
+                      () => _scrollToSection(_contactKey),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -155,7 +178,14 @@ class _HomeScreenState extends State<HomeScreen>
               child: _BackToTopFab(onPressed: _scrollToTop),
             ),
           ),
+
+          // ── Design style switcher ─────────────────────────────────────────────
+          const Positioned(
+            bottom: 32, left: 32,
+            child: DesignStyleSwitcher(),
+          ),
         ],
+      ),
       ),
     );
   }

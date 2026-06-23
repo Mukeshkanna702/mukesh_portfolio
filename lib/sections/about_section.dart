@@ -299,7 +299,7 @@ class _ProfilePhotoState extends State<_ProfilePhoto> with SingleTickerProviderS
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                color: isDark ? const Color(0xE60F172A) : Colors.white,
+                color: isDark ? const Color(0xE6160A2E) : Colors.white,
                 border: Border.all(color: AppColors.blueBorder),
                 boxShadow: [
                   BoxShadow(
@@ -381,10 +381,10 @@ class _AnimatedRingState extends State<_AnimatedRing> with SingleTickerProviderS
             shape: BoxShape.circle,
             gradient: const SweepGradient(
               colors: [
-                Color(0xFF3B82F6),
-                Color(0xFF22D3EE),
-                Color(0xFF6366F1),
-                Color(0xFF3B82F6),
+                Color(0xFF3D156B),
+                Color(0xFFDF3562),
+                Color(0xFF7B1FA2),
+                Color(0xFF3D156B),
               ],
             ),
           ),
@@ -723,14 +723,14 @@ class _StatCardState extends State<_StatCard> with SingleTickerProviderStateMixi
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFEFF6FF), _glowAnim.value)!,
-                      Color.lerp(const Color(0xFFF8FBFF), const Color(0xFFDBEAFE), _glowAnim.value)!,
+                      Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFF3E5FF), _glowAnim.value)!,
+                      Color.lerp(const Color(0xFFFCF5FF), const Color(0xFFE8D0F5), _glowAnim.value)!,
                     ],
                   ),
             border: Border.all(
               color: isDark
                   ? Color.lerp(AppColors.darkGlassBorder, AppColors.primaryBlue, _glowAnim.value * 0.8)!
-                  : Color.lerp(const Color(0x1A2563EB), AppColors.primaryBlue, _glowAnim.value * 0.5)!,
+                  : Color.lerp(const Color(0x1A3D156B), AppColors.primaryBlue, _glowAnim.value * 0.5)!,
               width: 1.0 + _glowAnim.value * 0.5,
             ),
             boxShadow: [

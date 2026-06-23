@@ -11,42 +11,88 @@ class AuroraPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final mul = isDark ? 1.0 : 0.32; // light mode orbs are very subtle
 
-    // Primary blue orb — top left
+    // Deep purple orb — top left
     _blob(canvas, size,
       cx: size.width * (0.12 + 0.06 * math.sin(t * math.pi * 2)),
       cy: size.height * (0.22 + 0.05 * math.cos(t * math.pi * 2 * 0.7)),
       r: size.width * 0.42,
-      color: const Color(0xFF3B82F6),
+      color: const Color(0xFF3D156B),
       opacity: 0.14 * mul,
       phase: 0,
     );
-    // Electric blue — center right
+    // Crimson rose — center right
     _blob(canvas, size,
       cx: size.width * (0.82 + 0.04 * math.cos(t * math.pi * 2 * 1.3)),
       cy: size.height * (0.20 + 0.07 * math.sin(t * math.pi * 2 * 0.9)),
       r: size.width * 0.36,
-      color: const Color(0xFF2563EB),
+      color: const Color(0xFFDF3562),
       opacity: 0.10 * mul,
       phase: math.pi / 3,
     );
-    // Cyan accent — bottom center
+    // Warm peach — bottom center
     _blob(canvas, size,
       cx: size.width * (0.48 + 0.07 * math.sin(t * math.pi * 2 * 0.8)),
       cy: size.height * (0.70 + 0.06 * math.cos(t * math.pi * 2 * 1.1)),
       r: size.width * 0.30,
-      color: const Color(0xFF22D3EE),
+      color: const Color(0xFFFEB97E),
       opacity: 0.08 * mul,
       phase: math.pi,
     );
-    // Indigo — bottom right
+    // Deep violet — bottom right
     _blob(canvas, size,
       cx: size.width * 0.88,
       cy: size.height * 0.82,
       r: size.width * 0.22,
-      color: const Color(0xFF6366F1),
+      color: const Color(0xFF7B1FA2),
       opacity: 0.06 * mul,
       phase: math.pi * 1.5,
     );
+
+    // Cinematic diagonal light beams — very subtle, sweep slowly
+    _beam(canvas, size,
+      progress: (t * 0.22) % 1.0,
+      opacity: 0.022 * mul,
+      angle: 0.35,
+      width: 90,
+    );
+    _beam(canvas, size,
+      progress: (t * 0.14 + 0.55) % 1.0,
+      opacity: 0.016 * mul,
+      angle: -0.28,
+      width: 65,
+    );
+  }
+
+  void _beam(
+    Canvas canvas, Size size, {
+    required double progress,
+    required double opacity,
+    required double angle,
+    required double width,
+  }) {
+    // Sweep from off-screen left to off-screen right
+    final sweepX = size.width * -0.2 + size.width * 1.4 * progress;
+
+    canvas.save();
+    canvas.translate(sweepX, size.height * 0.5);
+    canvas.rotate(angle);
+
+    final rect = Rect.fromLTWH(-width / 2, -size.height, width, size.height * 2);
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Colors.white.withValues(alpha: 0),
+          Colors.white.withValues(alpha: opacity),
+          Colors.white.withValues(alpha: opacity),
+          Colors.white.withValues(alpha: 0),
+        ],
+        stops: const [0.0, 0.3, 0.7, 1.0],
+      ).createShader(rect);
+
+    canvas.drawRect(rect, paint);
+    canvas.restore();
   }
 
   void _blob(
@@ -76,7 +122,7 @@ class AuroraPainter extends CustomPainter {
 
 class AuroraBackground extends StatefulWidget {
   final Widget child;
-  // If null, auto-picks from theme (dark=0xFF030712, light=0xFFF8FAFC)
+  // If null, auto-picks from theme (dark=0xFF060212, light=0xFFFDF5FF)
   final Color? backgroundColor;
 
   const AuroraBackground({
@@ -112,7 +158,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = widget.backgroundColor ??
-        (isDark ? const Color(0xFF030712) : const Color(0xFFF8FAFC));
+        (isDark ? const Color(0xFF060212) : const Color(0xFFFDF5FF));
 
     return Stack(
       children: [
